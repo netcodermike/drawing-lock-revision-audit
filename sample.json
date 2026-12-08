@@ -1,0 +1,69 @@
+{
+  "drawings": [
+    {
+      "id": "Elevation A",
+      "revision": 4
+    },
+    {
+      "id": "Section C",
+      "revision": 8
+    }
+  ],
+  "events": [
+    {
+      "drawing": "Elevation A",
+      "editor": "Ada",
+      "action": "claim",
+      "baseRevision": 4
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Bea",
+      "action": "checkIn",
+      "baseRevision": 4,
+      "nextRevision": 5
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Ada",
+      "action": "checkIn",
+      "baseRevision": 4,
+      "nextRevision": 6
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Ada",
+      "action": "checkIn",
+      "baseRevision": 4,
+      "nextRevision": 5
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Bea",
+      "action": "claim",
+      "baseRevision": 4
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Bea",
+      "action": "claim",
+      "baseRevision": 5
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Ada",
+      "action": "release"
+    },
+    {
+      "drawing": "Elevation A",
+      "editor": "Bea",
+      "action": "release"
+    },
+    {
+      "drawing": "Section C",
+      "editor": "Cai",
+      "action": "claim",
+      "baseRevision": 8
+    }
+  ]
+}
