@@ -48,4 +48,23 @@ assert [row["code"] for row in edge["findings"]] == ["no-lock", "unknown-drawing
 assert edge["drawings"][0]["holder"] == "Ada"
 assert "Unsupported action" in variant({**sample, "events": [{**release, "action": "rebase"}]}, 2)
 assert "nonnegative" in variant({**sample, "drawings": [{"id": "Malformed", "revision": -1}]}, 2)
+before_handoff = {"drawings": [{"id": "Elevation A", "revision": 3_000_000_000, "initialHolder": "Ada"}]}
+handoff = variant({**before_handoff, "events": [
+    {"drawing": "Elevation A", "editor": "Ben", "action": "release"},
+    {"drawing": "Elevation A", "editor": "Ada", "action": "checkIn",
+     "baseRevision": 3_000_000_000, "nextRevision": 3_000_000_001},
+]})
+assert [item["code"] for item in handoff["findings"]] == ["wrong-lock-holder"]
+assert handoff["drawings"] == [{"id": "Elevation A", "revision": 3_000_000_001, "holder": None}]
+max_revision = 2**63 - 1
+limit = variant({
+    "drawings": [{"id": "Limit", "revision": max_revision, "initialHolder": "Ada"}],
+    "events": [{"drawing": "Limit", "editor": "Ada", "action": "checkIn",
+                "baseRevision": max_revision, "nextRevision": max_revision}],
+})
+assert limit["findings"][0]["code"] == "invalid-next-revision"
+assert limit["drawings"][0]["holder"] == "Ada"
+assert "initialHolder" in variant({
+    "drawings": [{"id": "Malformed", "revision": 2, "initialHolder": "  "}], "events": [],
+}, 2)
 print("Sample, edge case and invalid input checks passed.")

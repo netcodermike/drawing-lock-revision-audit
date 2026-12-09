@@ -22,7 +22,7 @@ try
 }
 catch (Exception error) when (error is IOException or JsonException or FormatException
                                or ArgumentException or InvalidOperationException
-                               or KeyNotFoundException or ArithmeticException)
+                               or KeyNotFoundException or ArithmeticException or UnauthorizedAccessException)
 {
     Console.Error.WriteLine(error.Message);
     return 2;
@@ -42,8 +42,10 @@ static object Analyze(JsonElement input)
     foreach (JsonElement row in input.GetProperty("drawings").EnumerateArray())
     {
         string id = RequiredText(row, "id");
-        int revision = ReadRevision(row, "revision");
-        if (!drawings.TryAdd(id, new Drawing(revision)))
+        long revision = ReadRevision(row, "revision");
+        string? holder = row.TryGetProperty("initialHolder", out JsonElement initialHolder)
+            && initialHolder.ValueKind != JsonValueKind.Null ? RequiredText(row, "initialHolder") : null;
+        if (!drawings.TryAdd(id, new Drawing(revision) { Holder = holder }))
             throw new ArgumentException($"Duplicate drawing: {id}.");
     }
 
@@ -55,8 +57,8 @@ static object Analyze(JsonElement input)
         string id = RequiredText(row, "drawing");
         string editor = RequiredText(row, "editor");
         string action = RequiredText(row, "action");
-        int? revision = action is "claim" or "checkIn" ? ReadRevision(row, "baseRevision") : null;
-        int? next = action == "checkIn" ? ReadRevision(row, "nextRevision") : null;
+        long? revision = action is "claim" or "checkIn" ? ReadRevision(row, "baseRevision") : null;
+        long? next = action == "checkIn" ? ReadRevision(row, "nextRevision") : null;
         if (action is not ("claim" or "release" or "checkIn"))
             throw new ArgumentException($"Unsupported action at event {eventNumber}: {action}.");
         if (!drawings.TryGetValue(id, out Drawing? drawing))
@@ -75,15 +77,15 @@ static object Analyze(JsonElement input)
         Drawings = drawings.Select(item => new { Id = item.Key, item.Value.Revision, item.Value.Holder }).ToArray() };
 }
 
-static int ReadRevision(JsonElement row, string property)
+static long ReadRevision(JsonElement row, string property)
 {
-    int revision = row.GetProperty(property).GetInt32();
-    if (revision < 0)
-        throw new ArgumentException($"{property} must be nonnegative.");
+    JsonElement value = row.GetProperty(property);
+    if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out long revision) || revision < 0)
+        throw new ArgumentException($"{property} must be a nonnegative 64-bit integer.");
     return revision;
 }
 
-static (string? Code, string? Detail) Apply(Drawing drawing, string action, string editor, int? revision, int? next)
+static (string? Code, string? Detail) Apply(Drawing drawing, string action, string editor, long? revision, long? next)
 {
     if (action == "claim")
     {
@@ -102,8 +104,11 @@ static (string? Code, string? Detail) Apply(Drawing drawing, string action, stri
     {
         if (revision != drawing.Revision)
             return ("stale-base", $"Submitted revision {revision}; current revision is {drawing.Revision}.");
-        if (next is not int submitted || submitted != (long)drawing.Revision + 1)
-            return ("invalid-next-revision", $"Expected next revision {(long)drawing.Revision + 1}.");
+        if (drawing.Revision == long.MaxValue)
+            return ("invalid-next-revision", "The revision has reached the largest supported value.");
+        long expected = drawing.Revision + 1;
+        if (next is not long submitted || submitted != expected)
+            return ("invalid-next-revision", $"Expected next revision {expected}.");
         drawing.Revision = submitted;
     }
     drawing.Holder = null;
@@ -126,8 +131,8 @@ static IEnumerable<string> Summary(JsonElement report)
     }
 }
 
-sealed class Drawing(int revision)
+sealed class Drawing(long revision)
 {
-    public int Revision { get; set; } = revision;
+    public long Revision { get; set; } = revision;
     public string? Holder { get; set; }
 }

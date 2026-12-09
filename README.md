@@ -17,7 +17,7 @@ Add `--summary` after the input path for a readable terminal report.
 
 ## Input and audit rules
 
-Give each item in `drawings` a unique `id` and nonnegative starting `revision`. Put events in their recorded order. Each event has `drawing`, `editor`, and one `action`.
+Give each item in `drawings` a unique `id` and nonnegative 64-bit integer `revision`. For an audit that starts partway through a project, give each already-locked drawing an `initialHolder` with the current editor's name. Omit it or set it to `null` for an unlocked drawing. Put events in their recorded order. Each event has `drawing`, `editor`, and one `action`.
 
 - `claim` needs a `baseRevision` equal to the current revision and an unlocked drawing.
 - `release` needs the editor who currently holds the lock. It clears the lock.
